@@ -73,7 +73,7 @@ extern CCGUI       ccDynamicGUI;
 extern CCTextWindowGUI ccDynamicTextWindowGUI;
 extern CCObject    ccDynamicObject;
 extern CCDialog    ccDynamicDialog;
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
 extern CCAudioClip ccDynamicAudioClip;
 extern CCGUIButton ccDynamicGUIButton;
 extern CCGUIInvWindow ccDynamicGUIInvWindow;
@@ -142,7 +142,7 @@ void InitAndRegisterAudioObjects(GameSetupStruct &game)
     for (int i = 0; i < game.numCompatGameChannels; ++i)
     {
         scrAudioChannel[i].id = i;
-        ccRegisterPersistentObject(&scrAudioChannel[i], &ccDynamicAudio); // add internal ref
+        ccRegisterPersistentObject(&scrAudioChannel[i], &ccDynamicAudioChannel); // add internal ref
     }
 
     StaticAudioClipArray.resize(game.audioClips.size());
@@ -343,7 +343,7 @@ static void RegisterMissingGUIControls(GameSetupStruct &game)
 void RegisterMissingManagedObjects(GameSetupStruct &game)
 {
     for (int i = 0; i < game.numCompatGameChannels; ++i)
-        ccRegisterPersistentObjectIfMissing(&scrAudioChannel[i], &ccDynamicAudio);
+        ccRegisterPersistentObjectIfMissing(&scrAudioChannel[i], &ccDynamicAudioChannel);
     for (size_t i = 0; i < game.audioClips.size(); ++i)
         StaticAudioClipArray[i] = ccRegisterPersistentObjectIfMissing(&game.audioClips[i], &ccDynamicAudioClip);
     for (int i = 0; i < game.numcharacters; ++i)
@@ -593,6 +593,7 @@ HGameInitError InitGameState(const LoadedGameEntities &ents, GameDataVersion dat
     // Default viewport and camera, draw data, etc, should be created when resolution is set
     play.CreatePrimaryViewportAndCamera();
     init_game_drawdata();
+    init_game_audio();
 
     //
     // 6. Register engine API exports

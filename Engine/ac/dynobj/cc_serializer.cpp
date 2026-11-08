@@ -35,7 +35,7 @@
 
 using namespace AGS::Common;
 
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
 extern CCAudioClip ccDynamicAudioClip;
 extern CCGUIControl ccDynamicGUIControl;
 extern CCGUIButton ccDynamicGUIButton;
@@ -196,7 +196,7 @@ void AGSDeSerializer::Unserialize(int index, const char *objectType, const char 
     }
     else if (strcmp(objectType, "AudioChannel") == 0)
     {
-        ccDynamicAudio.Unserialize(index, &mems, data_sz);
+        ccDynamicAudioChannel.Unserialize(index, &mems, data_sz);
     }
     else if (strcmp(objectType, "AudioClip") == 0)
     {

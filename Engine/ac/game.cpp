@@ -154,7 +154,7 @@ CCTextWindowGUI ccDynamicTextWindowGUI;
 CCObject    ccDynamicObject;
 CCDialog    ccDynamicDialog;
 CCAudioClip ccDynamicAudioClip;
-CCAudioChannel ccDynamicAudio;
+CCAudioChannel ccDynamicAudioChannel;
 
 std::vector<ScriptDialog> scrDialog;
 std::vector<ScriptGUI> scrGui;
@@ -310,7 +310,7 @@ void Game_SetAudioTypeVolume(int audioType, int volume, int changeType)
             int play_atype = AudioChannel_GetPlayingType(&scrAudioChannel[i]);
             if (play_atype == audioType)
             {
-                auto* ch = AudioChans::GetChannel(i);
+                auto ch = AudioChans::GetAtChannel(i);
                 if (ch)
                     ch->SetVolume100(volume);
             }
@@ -1692,7 +1692,7 @@ void stop_fast_forwarding() {
     // Restore actual volume of sounds
     for (int aa = 0; aa < TOTAL_AUDIO_CHANNELS; aa++)
     {
-        auto* ch = AudioChans::GetChannelIfPlaying(aa);
+        auto ch = AudioChans::GetAtChannelIfPlaying(aa);
         if (ch)
         {
             ch->SetMute(false);
@@ -1821,7 +1821,7 @@ void display_switch_out_suspend()
     video_single_pause();
     // Pause all the sounds
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; i++) {
-        auto* ch = AudioChans::GetChannelIfPlaying(i);
+        auto ch = AudioChans::GetAtChannelIfPlaying(i);
         if (ch) {
             ch->Pause();
         }
@@ -1849,7 +1849,7 @@ void display_switch_in_resume()
 
     // Resume all the sounds
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; i++) {
-        auto* ch = AudioChans::GetChannelIfPlaying(i);
+        auto ch = AudioChans::GetAtChannelIfPlaying(i);
         if (ch) {
             ch->Resume();
         }
@@ -2502,12 +2502,12 @@ RuntimeScriptValue Sc_Game_Resume(const RuntimeScriptValue *params, int32_t para
 
 RuntimeScriptValue Sc_Game_PlayVoiceClip(const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_SCALL_OBJ_POBJ_PINT_PBOOL(ScriptAudioChannel, ccDynamicAudio, Game_PlayVoiceClip, CharacterInfo);
+    API_SCALL_OBJ_POBJ_PINT_PBOOL(ScriptAudioChannel, ccDynamicAudioChannel, Game_PlayVoiceClip, CharacterInfo);
 }
 
 RuntimeScriptValue Sc_Game_PlayVoiceClipAsType(const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_SCALL_OBJ_POBJ_PINT5(ScriptAudioChannel, ccDynamicAudio, Game_PlayVoiceClipAsType, CharacterInfo);
+    API_SCALL_OBJ_POBJ_PINT5(ScriptAudioChannel, ccDynamicAudioChannel, Game_PlayVoiceClipAsType, CharacterInfo);
 }
 
 RuntimeScriptValue Sc_Game_GetCamera(const RuntimeScriptValue *params, int32_t param_count)
