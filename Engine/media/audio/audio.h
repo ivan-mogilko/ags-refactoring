@@ -30,23 +30,24 @@ struct AudioPlaySetup
     const ScriptAudioClip *Clip = nullptr;
     int AudioType = AUDIOTYPE_UNDEFINED;
     int AudioChannel = -1;
+    int AudioPlaybackID = -1;
 
     AudioPlaySetup() = default;
     explicit AudioPlaySetup(const ScriptAudioClip *clip)
         : Clip(clip), AudioType(clip ? clip->type : AUDIOTYPE_UNDEFINED) {}
     AudioPlaySetup(const ScriptAudioClip *clip, int audio_type)
         : Clip(clip), AudioType(audio_type) {}
-    AudioPlaySetup(const ScriptAudioClip *clip, int audio_type, int audio_chan)
-        : Clip(clip), AudioType(audio_type), AudioChannel(audio_chan) {}
+    AudioPlaySetup(const ScriptAudioClip *clip, int audio_type, int audio_chan, int audio_playid = -1)
+        : Clip(clip), AudioType(audio_type), AudioChannel(audio_chan), AudioPlaybackID(audio_playid) {}
 };
 
 namespace AudioPlays
 {
-    // Adds a clip to the list of active playbacks
-    std::shared_ptr<SoundClip> AddPlayback(std::unique_ptr<SoundClip> &&clip);
+    // Adds a clip to the list of active playbacks; optionally specifies exact playback slot
+    std::shared_ptr<SoundClip> AddPlayback(std::unique_ptr<SoundClip> &&clip, int playback_id = -1);
     // Adds a clip to the list of active playbacks,
-    // and immediately puts it on the given channel
-    std::shared_ptr<SoundClip> AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id);
+    // and immediately puts it on the given channel; optionally specifies exact playback slot
+    std::shared_ptr<SoundClip> AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id, int playback_id = -1);
     // Gets a clip of this playback index
     std::shared_ptr<SoundClip> GetPlayback(int playback_id);
     // Removes a clip from the list of active playbacks.
