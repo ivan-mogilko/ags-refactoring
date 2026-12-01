@@ -109,7 +109,6 @@ ScriptAudioPlayback* AudioClip_PlayQueued(ScriptAudioClip *clip, int priority, i
 {
     AudioClip_SetPlayParams(clip, priority, repeat);
     auto aplay = play_audio_clip(clip, priority, repeat, 0, true);
-    // TODO: still return something valid when it's queued but not played immediately!
     return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
 }
 

@@ -512,17 +512,23 @@ void FillPreservedParams(PreservedParams &pp)
     }
 }
 
+static void ApplyAudioPlaybackInfo(SoundClip *clip, const RestoredData::PlaybackInfo &info)
+{
+    clip->SetScriptHandle(info.ScriptHandle);
+    clip->SetVolumeDirect(info.VolAsPercent, info.Vol);
+    clip->SetSpeed(info.Speed);
+    clip->SetPanning(info.Pan);
+    clip->SetEmitterPosition(info.XSource, info.YSource, info.MaxDist);
+
+    if ((info.Flags & kSvgAudioPaused) != 0)
+        clip->Pause();
+
+    clip->SetPriority(info.Priority);
+    clip->Seek(info.Pos);
+}
+
 static HSaveError RestoreAudio(const RestoredData &r_data)
 {
-    // recache queued clips
-    // FIXME: this looks wrong, investigate if these
-    // a) have to be deleted instead of resetting to null (store in unique_ptr!)
-    // b) perhaps this should be done in DoBeforeRestore instead
-    for (int i = 0; i < play.new_music_queue_size; ++i)
-    {
-        play.new_music_queue[i].cachedClip = nullptr;
-    }
-
     if (play.audio_master_volume >= 0)
     {
         int temp_vol = play.audio_master_volume;
@@ -539,7 +545,7 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
     
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
     {
-        const RestoredData::ChannelInfo &chan_info = r_data.AudioChans[i];
+        const RestoredData::PlaybackInfo &chan_info = r_data.AudioChans[i];
         if (chan_info.ClipID < 0 && chan_info.FileName.IsEmpty())
             continue;
 
@@ -565,32 +571,23 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
         auto ch = AudioChans::GetAtChannel(i);
         if (ch != nullptr)
         {
-            ch->SetScriptHandle(chan_info.ScriptHandle);
-            ch->SetVolumeDirect(chan_info.VolAsPercent, chan_info.Vol);
-            ch->SetSpeed(chan_info.Speed);
-            ch->SetPanning(chan_info.Pan);
-            ch->SetEmitterPosition(chan_info.XSource, chan_info.YSource, chan_info.MaxDist);
-
-            if ((chan_info.Flags & kSvgAudioPaused) != 0)
-                ch->Pause();
+            ApplyAudioPlaybackInfo(ch.get(), chan_info);
         }
     }
+
+    for (const auto &info : r_data.AudioQueue)
+    {
+        auto soundfx = (info.ClipID >= 0)
+            ? load_sound_clip(AudioPlaySetup(&game.audioClips[info.ClipID], info.AudioType), info.Repeat)
+            : load_sound_clip(info.FileName, info.BundlingType, info.Repeat);
+        ApplyAudioPlaybackInfo(soundfx.get(), info);
+        AudioPlays::AddPlaybackToQueue(std::move(soundfx), info.PlaybackID);
+    }
+
     if ((cf_in_chan > 0) && (AudioChans::GetAtChannel(cf_in_chan) != nullptr))
         play.crossfading_in_channel = cf_in_chan;
     if ((cf_out_chan > 0) && (AudioChans::GetAtChannel(cf_out_chan) != nullptr))
         play.crossfading_out_channel = cf_out_chan;
-
-    // If there were synced audio tracks, the time taken to load in the
-    // different channels will have thrown them out of sync, so re-time it
-    for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
-    {
-        auto ch = AudioChans::GetAtChannelIfPlaying(i);
-        int pos = r_data.AudioChans[i].Pos;
-        if ((pos > 0) && (ch != nullptr))
-        {
-            ch->Seek(pos);
-        }
-    }
  
     update_directional_sound_vol();
     return HSaveError::None();
