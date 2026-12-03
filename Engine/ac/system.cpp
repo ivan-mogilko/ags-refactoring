@@ -152,13 +152,13 @@ void System_SetGamma(int newValue) {
 
 int System_GetAudioChannelCount()
 {
-    return game.numGameChannels;
+    return game.GetAudioChannelCount();
 }
 
 ScriptAudioChannel* System_GetAudioChannels(int index)
 {
-    if ((index < 0) || (index >= game.numGameChannels))
-        quitprintf("!System.AudioChannels: invalid sound channel index %d, supported %d - %d", index, 0, game.numGameChannels - 1);
+    if ((index < 0) || (index >= game.GetAudioChannelCount()))
+        quitprintf("!System.AudioChannels: invalid sound channel index %d, supported %d - %d", index, 0, game.GetAudioChannelCount() - 1);
 
     return &scrAudioChannel[index];
 }
