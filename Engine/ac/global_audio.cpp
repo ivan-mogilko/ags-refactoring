@@ -113,18 +113,15 @@ static bool play_voice_clip_on_channel(const String &voice_name)
         return false;
 
     auto voice_clip = load_sound_clip(apath, "", false);
-    if (voice_clip != nullptr) {
+    if (voice_clip != nullptr)
         voice_clip->SetClipInfo(-1, AUDIOTYPE_SPEECH, apath.Name, kAudioBundle_SpeechVox);
-        voice_clip->SetVolume255(play.speech_volume);
-        if (!voice_clip->Play())
-            voice_clip.reset();
-    }
 
-    if (!voice_clip) {
+    if (!voice_clip || !voice_clip->Play()) {
         debug_script_warn("Speech load failure: '%s'", voice_name.GetCStr());
         return false;
     }
 
+    voice_clip->SetVolumeFactor(play.speech_volume); // play.speech_volume is in 255-based units
     AudioPlays::AddPlaybackToChannel(std::move(voice_clip), SCHAN_SPEECH);
     return true;
 }
@@ -142,7 +139,7 @@ static bool play_voice_clip_impl(const String &voice_name, bool as_speech, bool 
     play.speech_voice_blocking = is_blocking;
 
     cancel_scheduled_music_update();
-    apply_volume_drop_modifier(true);
+    apply_volume_drop_modifier(AUDIOTYPE_UNDEFINED, true);
     return true;
 }
 

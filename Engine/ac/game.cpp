@@ -249,7 +249,7 @@ int Game_GetAudioTypeCrossfadeSpeed(int audioType)
     if (!AssertAudioType("Game.GetAudioTypeCrossfadeSpeed", audioType))
         return 0;
 
-    return game.audioClipTypes[audioType].crossfadeSpeed;
+    return game.audioClipTypes[audioType].CrossfadeSpeed;
 }
 
 void Game_SetAudioTypeCrossfadeSpeed(int audioType, int crossfadeSpeed)
@@ -263,7 +263,7 @@ void Game_SetAudioTypeCrossfadeSpeed(int audioType, int crossfadeSpeed)
     }
 
     Debug::Printf("Game.SetAudioTypeCrossfadeSpeed: type: %d, speed: %d", audioType, crossfadeSpeed);
-    game.audioClipTypes[audioType].crossfadeSpeed = crossfadeSpeed;
+    game.audioClipTypes[audioType].CrossfadeSpeed = crossfadeSpeed;
 }
 
 int Game_GetAudioTypeSpeechVolumeDrop(int audioType)
@@ -271,7 +271,7 @@ int Game_GetAudioTypeSpeechVolumeDrop(int audioType)
     if (!AssertAudioType("Game.GetAudioTypeSpeechVolumeDrop", audioType))
         return 0;
 
-    return game.audioClipTypes[audioType].volume_reduction_while_speech_playing;
+    return game.audioClipTypes[audioType].SpeechVolumeFactor;
 }
 
 void Game_SetAudioTypeSpeechVolumeDrop(int audioType, int volumeDrop)
@@ -280,18 +280,19 @@ void Game_SetAudioTypeSpeechVolumeDrop(int audioType, int volumeDrop)
         return;
 
     Debug::Printf("Game.SetAudioTypeSpeechVolumeDrop: type: %d, drop: %d", audioType, volumeDrop);
-    game.audioClipTypes[audioType].volume_reduction_while_speech_playing = volumeDrop;
-    update_volume_drop_if_voiceover();
+    int volume_factor = Math::Clamp(100 - volumeDrop, 0, 100);
+    game.audioClipTypes[audioType].SpeechVolumeFactor = volume_factor;
+    update_volume_drop_if_voiceover(audioType);
 }
 
 int Game_GetAudioTypeVolume(int audioType)
 {
     if (!AssertAudioType("Game.GetAudioTypeVolume", audioType))
         return -1;
-    return play.default_audio_type_volumes[audioType];
+    return game.audioClipTypes[audioType].Volume;
 }
 
-void Game_SetAudioTypeVolume(int audioType, int volume, int changeType)
+void Game_SetAudioTypeVolume(int audioType, int volume, int /*changeType*/)
 {
     if (!AssertAudioType("Game.SetAudioTypeVolume", audioType))
         return;
@@ -301,32 +302,13 @@ void Game_SetAudioTypeVolume(int audioType, int volume, int changeType)
         volume = Math::Clamp(volume, 0, 100);
     }
 
-    const char *change_str[3]{"existing", "future", "all"};
-    Debug::Printf("Game.SetAudioTypeVolume: type: %d, volume: %d, change: %s", audioType, volume,
-        change_str[changeType - VOL_CHANGEEXISTING]);
-    if ((changeType == VOL_CHANGEEXISTING) ||
-        (changeType == VOL_BOTH))
-    {
-        for (int i = 0; i < game.GetAudioChannelCount(); ++i)
-        {
-            int play_atype = AudioChannel_GetPlayingType(&scrAudioChannel[i]);
-            if (play_atype == audioType)
-            {
-                auto ch = AudioChans::GetAtChannel(i);
-                if (ch)
-                    ch->SetVolume100(volume);
-            }
-        }
-    }
-
-    if ((changeType == VOL_SETFUTUREDEFAULT) ||
-        (changeType == VOL_BOTH))
-    {
-        play.default_audio_type_volumes[audioType] = volume;
-
-        // update queued clip volumes
-        update_queued_clips_volume(audioType, volume);
-    }
+    // NOTE: changeType parameter is no longer used here, being deprecated
+    // Set type's volume and update its dynamic volume factor
+    game.audioClipTypes[audioType].Volume = volume;
+    update_volume_drop_if_voiceover(audioType);
+    // Update playback volume
+    update_audio_playback_volume(audioType);
+    update_audio_queue_volume(audioType);
 }
 
 //=============================================================================
